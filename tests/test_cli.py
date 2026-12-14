@@ -12,7 +12,7 @@ from tinyrouter.cli import main
 ANSI_ESCAPE = "\x1b["
 
 
-def test_version_prints_package_version(capsys: pytest.CaptureFixture[str]) -> None:
+def test_r10_1_version_prints_package_version(capsys: pytest.CaptureFixture[str]) -> None:
     exit_code = main(["--version"])
     out = capsys.readouterr().out
     assert exit_code == 0
@@ -71,7 +71,7 @@ def test_unknown_flag_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
     assert "usage:" in capsys.readouterr().err.lower()
 
 
-def test_module_entry_point() -> None:
+def test_r10_1_module_entry_point() -> None:
     env = {**os.environ, "NO_COLOR": "1"}
     result = subprocess.run(
         [sys.executable, "-m", "tinyrouter", "--version"],

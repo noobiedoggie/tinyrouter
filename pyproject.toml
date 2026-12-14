@@ -1,0 +1,58 @@
+[project]
+name = "tinyrouter"
+version = "0.1.0.dev0"
+description = "OpenAI-compatible proxy that sends small models only the MCP tools they need"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = [
+    "bm25s~=0.3.17",
+    "httpx~=0.29.0",
+    "platformdirs~=4.15",
+    "rich~=15.0",
+    "starlette~=1.10",
+    "tiktoken~=0.14.0",
+    "uvicorn~=0.57.0",
+]
+
+[project.scripts]
+tinyrouter = "tinyrouter.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "hypothesis~=6.173",
+    "pyright==1.1.414",
+    "pytest~=9.2",
+    "pytest-asyncio~=1.5",
+    "pytest-cov~=7.1",
+    "ruff==0.17.7",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["docs"]  # planning docs contain illustrative snippets, not project code
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF"]
+
+[tool.pyright]
+typeCheckingMode = "basic"
+pythonVersion = "3.11"
+include = ["src", "tests"]
+strict = ["src/tinyrouter/routing"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = ["bench: RouterBench runs (need Ollama + GPU)"]
+addopts = "-m 'not bench'"
+
+[tool.coverage.run]
+source = ["tinyrouter"]

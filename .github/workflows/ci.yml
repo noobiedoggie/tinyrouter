@@ -19,7 +19,7 @@ jobs:
         python: ["3.11", "3.12"]
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2  # no floating major tag published; Dependabot bumps it
         with:
           python-version: ${{ matrix.python }}
           enable-cache: true

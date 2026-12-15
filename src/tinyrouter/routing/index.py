@@ -2,15 +2,19 @@
 
 import hashlib
 import json
-import warnings
 from collections import OrderedDict
 from collections.abc import Sequence
 from typing import Any, cast
 
-import bm25s  # pyright: ignore[reportMissingTypeStubs]
-import numpy as np
-
+from tinyrouter.routing.bm25 import Bm25
 from tinyrouter.routing.budget import TokenCounter
+from tinyrouter.routing.categories import (
+    CATEGORIES,
+    CATEGORY_IDS,
+    CATEGORY_INDEX,
+    assign_categories,
+    category_tokens,
+)
 from tinyrouter.routing.models import JsonDict, Tool
 from tinyrouter.routing.tokenize import tokenize
 
@@ -46,11 +50,10 @@ def _parameter_names(parameters: JsonDict) -> list[str]:
     return []
 
 
-def tool_tokens(tool: Tool) -> list[str]:
-    # The name counts twice: it's the strongest signal of what a tool does.
-    name_tokens = tokenize(tool.name)
-    text = " ".join([tool.description, *_parameter_names(tool.parameters)])
-    return name_tokens + name_tokens + tokenize(text)
+def _tool_token_parts(tool: Tool) -> tuple[list[str], list[str], list[str]]:
+    """Name, description and parameter-name tokens, each tokenized once."""
+    parameters = " ".join(_parameter_names(tool.parameters))
+    return tokenize(tool.name), tokenize(tool.description), tokenize(parameters)
 
 
 class ToolIndex:
@@ -60,19 +63,35 @@ class ToolIndex:
         self.size = len(tools)
         # Estimated tokens of each tool's original definition, computed once (R9.2).
         self.token_counts = tuple(counter.count_tool(tool.raw) for tool in tools)
-        corpus = [tool_tokens(tool) for tool in tools]
-        self._bm25: bm25s.BM25 | None = None
-        if any(corpus):  # bm25s fails on an empty corpus or one with no tokens at all
-            self._bm25 = bm25s.BM25()
-            with warnings.catch_warnings(), np.errstate(divide="ignore", invalid="ignore"):
-                warnings.simplefilter("ignore", RuntimeWarning)
-                self._bm25.index(corpus, show_progress=False)  # pyright: ignore[reportUnknownMemberType]
+        parts = [_tool_token_parts(tool) for tool in tools]
+        # The name counts twice: it's the strongest signal of what a tool does.
+        corpus = [name + name + description + params for name, description, params in parts]
+        self._bm25 = Bm25(corpus)
+        # Categories per tool position, assigned once per distinct tool list (R3.1, R9.2).
+        self.categories = tuple(
+            assign_categories(tool, CATEGORY_INDEX, name + name + description)
+            for tool, (name, description, _) in zip(tools, parts, strict=True)
+        )
+        # Request category documents: the static document plus the text of every tool in
+        # that category, so category scores reflect the tools this app actually has (R3.3).
+        documents = [category_tokens(category) for category in CATEGORIES]
+        for tokens, ids in zip(corpus, self.categories, strict=True):
+            for category_id in ids:
+                documents[CATEGORY_IDS.index(category_id)].extend(tokens)
+        self._category_bm25 = Bm25(documents)
+        self.category_sizes = tuple(
+            sum(category.id in ids for ids in self.categories) for category in CATEGORIES
+        )
 
     def scores(self, query_tokens: Sequence[str]) -> list[float]:
-        if self._bm25 is None or not query_tokens:
-            return [0.0] * self.size
-        raw_scores: Any = self._bm25.get_scores(list(query_tokens))  # pyright: ignore[reportUnknownMemberType]
-        return [float(score) for score in raw_scores]
+        return self._bm25.scores(query_tokens)
+
+    def category_scores(self, query_tokens: Sequence[str]) -> list[float]:
+        """BM25 score per category (CATEGORIES order); 0 for categories with no tools here."""
+        scores = self._category_bm25.scores(query_tokens)
+        return [
+            score if size else 0.0 for score, size in zip(scores, self.category_sizes, strict=True)
+        ]
 
 
 def _content_key(tools: Sequence[Tool]) -> str:

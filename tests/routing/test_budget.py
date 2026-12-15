@@ -67,6 +67,13 @@ def test_r9_2_token_counts_computed_once_per_index() -> None:
         ({"history_turns": None}, "history_turns"),
         ({"budget_share": "0.15"}, "budget_share"),
         ({"routing_enabled": "false"}, "routing_enabled"),
+        ({"strategy": "fast"}, "strategy"),
+        ({"strategy": 2}, "strategy"),
+        ({"category_threshold": 0.4}, "category_threshold"),
+        ({"category_threshold": 1.1}, "category_threshold"),
+        ({"category_threshold": "0.6"}, "category_threshold"),
+        ({"category_min_score": -1.0}, "category_min_score"),
+        ({"category_min_score": None}, "category_min_score"),
     ],
 )
 def test_config_rejects_invalid_values(kwargs: dict[str, object], field: str) -> None:
@@ -74,3 +81,9 @@ def test_config_rejects_invalid_values(kwargs: dict[str, object], field: str) ->
         RoutingConfig(**kwargs)  # type: ignore[arg-type]
     assert field in exc.value.message
     assert exc.value.hint
+
+
+def test_config_hints_are_accurate() -> None:
+    with pytest.raises(ConfigError) as exc:
+        RoutingConfig(category_threshold=2.0)
+    assert "always widens" not in exc.value.hint

@@ -137,6 +137,7 @@ This file records every technology choice for TinyRouter, with the reasons, so l
 | Context budget defaults (15%, 3–8 tools, 8,192 default context) | Our own defaults informed by research (19 vs 46 tools — HN/arXiv 2505.10570; Ollama default context guides) | To be confirmed by RouterBench results (R13); recorded in the benchmark report |
 | Token estimates | tiktoken `o200k_base` encoding (approximate for local models) | Checked against Ollama's reported `prompt_eval_count` in RouterBench; safety margin adjusted from the measured error |
 | Benchmark scoring | Exact match on expected tool name(s) | Deterministic; no LLM-as-judge |
+| Category keywords and built-in MCP server map (`routing/categories.py`) | Our own lists, written from the public tool lists of popular MCP servers | To be checked by RouterBench (Phase 4): category hit rate per server; lists adjusted from misses |
 
 **Default**: everything not listed above is DETERMINISTIC with no AI involvement.
 

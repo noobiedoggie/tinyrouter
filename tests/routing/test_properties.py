@@ -1,5 +1,6 @@
 """Property tests for the routing core: CP1, CP2, CP3, CP4, CP5, CP7, CP8 (design.md section 4)."""
 
+import dataclasses
 from typing import Any
 
 import pytest
@@ -9,11 +10,13 @@ from hypothesis import strategies as st
 from tests.routing.strategies import configs, conversations, tool_choices, tool_lists
 from tinyrouter.errors import DeniedToolError
 from tinyrouter.routing.budget import TokenCounter, tool_budget
-from tinyrouter.routing.index import ToolIndexCache, parse_tools
+from tinyrouter.routing.categories import CATEGORY_IDS
+from tinyrouter.routing.index import ToolIndex, ToolIndexCache, parse_tools
 from tinyrouter.routing.models import RoutingConfig, Selection
 from tinyrouter.routing.rules import is_denied, tool_choice_name
 from tinyrouter.routing.select import select_tools
 from tinyrouter.routing.shorten import shorten_tool
+from tinyrouter.routing.two_step import choose_categories
 from tinyrouter.routing.virtual import SEARCH_TOOL_NAME, search_tool_definition
 
 # One shared counter: loading the encoding is slow, and counting is stateless.
@@ -167,3 +170,37 @@ def test_cp8_selection_is_deterministic(request: Any) -> None:
 def test_r4_3_shortening_never_increases_tokens(raw: list[Any], level: int) -> None:
     for tool in raw:
         assert COUNTER.count_tool(shorten_tool(tool, level)) <= COUNTER.count_tool(tool)
+
+
+@given(requests())
+def test_cp8_two_step_is_deterministic(request: Any) -> None:
+    raw, messages, config, choice = request
+    config = dataclasses.replace(config, strategy="two_step")
+    name = tool_choice_name(choice)
+    if name is not None and is_denied(name, config):
+        return
+    shared = ToolIndexCache()
+    first = select_tools(raw, messages, config, shared, COUNTER, choice)
+    reused = select_tools(raw, messages, config, shared, COUNTER, choice)
+    fresh = select_tools(raw, messages, config, ToolIndexCache(), COUNTER, choice)
+    assert first == reused == fresh
+    assert first.explanation == fresh.explanation
+
+
+@given(tool_lists, conversations, configs())
+def test_r3_1_category_assignment_properties(
+    raw: list[Any], messages: list[Any], config: RoutingConfig
+) -> None:
+    index = ToolIndex(parse_tools(raw), COUNTER)
+    assert len(index.categories) == len(raw)
+    for ids in index.categories:
+        assert 1 <= len(ids) <= 2 and set(ids) <= set(CATEGORY_IDS)
+    choice = choose_categories(messages, index, config)
+    expected_count = {"top1": 1, "top2": 2, "flat": 0}[choice.mode]
+    assert len(choice.categories) == expected_count
+    for category in choice.categories:  # a chosen category always has tools in this request
+        assert any(category in ids for ids in index.categories)
+    assert choice.mode == "flat" or 0.5 <= choice.confidence <= 1
+    usable = {c for ids in index.categories[: len(raw) // 2] for c in ids}
+    masked = choose_categories(messages, index, config, usable)
+    assert set(masked.categories) <= usable  # never a category without rankable tools

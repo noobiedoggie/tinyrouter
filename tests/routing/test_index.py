@@ -113,3 +113,11 @@ def test_r14_1_no_module_level_mutable_state() -> None:
         if not name.startswith("__") and isinstance(value, mutable)
     ]
     assert offenders == []
+
+
+def test_r9_2_categories_cached_with_index(counter: TokenCounter) -> None:
+    raw = [tool("read_file", "Read a file"), tool("send_email", "Send an email"), "junk"]
+    cache = ToolIndexCache()
+    index = cache.get(parse_tools(raw), counter)
+    assert index.categories == (("files",), ("email",), ("other",))
+    assert cache.get(parse_tools(raw), counter).categories is index.categories

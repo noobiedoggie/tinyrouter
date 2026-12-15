@@ -18,7 +18,8 @@ realistic_names = st.builds(
     st.sampled_from(NOUNS),
 )
 odd_names = st.text(alphabet="abcXYZ_-.:é0", min_size=0, max_size=12)
-tool_names = st.one_of(realistic_names, realistic_names, odd_names)
+mcp_names = realistic_names.map(lambda name: f"mcp__{name}")  # Claude Code style
+tool_names = st.one_of(realistic_names, realistic_names, mcp_names, odd_names)
 
 sentences = st.lists(st.sampled_from(WORDS), min_size=0, max_size=40).map(" ".join)
 descriptions = st.one_of(sentences, st.text(max_size=300))
@@ -120,6 +121,10 @@ def configs(draw: st.DrawFn) -> RoutingConfig:
         max_tools=draw(st.integers(min_tools, 12)),
         always_on=tuple(draw(st.lists(patterns, max_size=2))),
         deny=tuple(draw(st.lists(patterns, max_size=2))),
+        history_turns=draw(st.integers(0, 4)),
+        strategy=draw(st.sampled_from(["two_step", "flat"])),
+        category_threshold=draw(st.floats(0.5, 1.0)),
+        category_min_score=draw(st.sampled_from([0.0, 0.0, 0.5, 5.0])),
     )
 
 

@@ -4,6 +4,7 @@ Implements R1.4, R2.1-R2.4, R3.4, R3.5, R4.2, R4.3, R6.1, R7.1, R8.1, R8.2.
 """
 
 import json
+import sys
 from typing import Any
 
 import pytest
@@ -13,7 +14,8 @@ from tinyrouter.errors import DeniedToolError
 from tinyrouter.routing.budget import TokenCounter, tool_budget
 from tinyrouter.routing.index import ToolIndexCache
 from tinyrouter.routing.models import RoutingConfig, Selection
-from tinyrouter.routing.select import latest_user_text, select_tools
+from tinyrouter.routing.query import latest_user_text
+from tinyrouter.routing.select import select_tools
 from tinyrouter.routing.virtual import SEARCH_TOOL_NAME
 
 
@@ -29,6 +31,16 @@ def catalog(n: int) -> list[dict[str, Any]]:
     return tools
 
 
+@pytest.fixture(autouse=True, params=["flat", "two_step"])
+def strategy(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> str:
+    """Every example test here runs under both strategies (Phase 3, R5)."""
+    monkeypatch.setattr(sys.modules[__name__], "STRATEGY", request.param)
+    return request.param
+
+
+STRATEGY = "flat"
+
+
 def run(
     raw: list[Any],
     messages: list[Any],
@@ -37,6 +49,7 @@ def run(
     tool_choice: object = None,
     **config: Any,
 ) -> Selection:
+    config.setdefault("strategy", STRATEGY)
     return select_tools(raw, messages, RoutingConfig(**config), cache, counter, tool_choice)
 
 

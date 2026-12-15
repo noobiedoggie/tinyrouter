@@ -11,6 +11,7 @@ JsonDict = dict[str, Any]
 
 # Token counts are estimates for non-OpenAI models, so keep 10% spare (TD-007).
 SAFETY_MARGIN = 0.10
+STRATEGIES = ("two_step", "flat")
 # Room for the virtual search_tools (~90 tokens) plus at least one small tool.
 MIN_TOOL_BUDGET = 128
 
@@ -36,6 +37,9 @@ class RoutingConfig:
     always_on: tuple[str, ...] = ()
     deny: tuple[str, ...] = ()
     history_turns: int = 3
+    strategy: str = "two_step"  # "two_step" (category first, R3) or "flat" (BM25 over all)
+    category_threshold: float = 0.6  # below this confidence, widen to the top 2 (R5.1)
+    category_min_score: float = 0.0  # top category at or below this -> flat ranking (R5.2)
 
     @property
     def tool_budget(self) -> int:
@@ -102,6 +106,28 @@ class RoutingConfig:
             raise ConfigError(
                 f"history_turns must be >= 0, got {self.history_turns}",
                 hint="Use history_turns = 3 (the default).",
+            )
+        if self.strategy not in STRATEGIES:
+            raise ConfigError(
+                f"strategy must be one of {', '.join(STRATEGIES)}, got {self.strategy!r}",
+                hint='Use strategy = "two_step" (the default) or "flat".',
+            )
+        for name in ("category_threshold", "category_min_score"):
+            value = cast(object, getattr(self, name))
+            if not isinstance(value, int | float) or isinstance(value, bool):
+                raise ConfigError(
+                    f"{name} must be a number, got {value!r}",
+                    hint=f"Use a number, e.g. {name} = {defaults[name]}.",
+                )
+        if not 0.5 <= self.category_threshold <= 1:
+            raise ConfigError(
+                f"category_threshold must be in [0.5, 1], got {self.category_threshold}",
+                hint="Use 0.6 (the default); higher values widen to two categories more often.",
+            )
+        if not 0 <= self.category_min_score < math.inf:
+            raise ConfigError(
+                f"category_min_score must be >= 0, got {self.category_min_score}",
+                hint="Use 0.0 (the default): fall back to flat only when nothing matches.",
             )
 
 

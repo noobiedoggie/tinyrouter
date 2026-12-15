@@ -1,0 +1,206 @@
+"""Build `catalog_1000.json` and `catalog_100.json` from `bench/data/servers/*.json`.
+
+Deterministic: the same server files always give byte-identical catalogs (R13.4). Tool
+names get the `<server>__` prefix many MCP clients add, so names stay unique. Everything
+else (description, parameters) is kept exactly as the server published it.
+
+Run: uv run python -m bench.build_catalogs
+"""
+
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+DATA_DIR = Path(__file__).parent / "data"
+SERVERS_DIR = DATA_DIR / "servers"
+VERSION = 1
+
+# Whole servers, as a user would install them.
+CATALOG_1000: tuple[str, ...] = (
+    "aws-billing-cost-management",
+    "aws-cloudwatch",
+    "aws-dataprocessing",
+    "aws-documentation",
+    "aws-dynamodb",
+    "aws-eks",
+    "aws-iam",
+    "aws-pricing",
+    "aws-s3-tables",
+    "azure",
+    "azure-devops",
+    "brave-search",
+    "browserbase",
+    "chrome-devtools",
+    "context7",
+    "desktop-commander",
+    "elasticsearch",
+    "exa",
+    "fetch",
+    "filesystem",
+    "firecrawl",
+    "git",
+    "github",
+    "gitlab",
+    "google-maps",
+    "google-workspace",
+    "heroku",
+    "hubspot",
+    "mapbox",
+    "memory",
+    "mongodb",
+    "netlify",
+    "notionapi",
+    "playwright",
+    "postgres",
+    "shopify-dev",
+    "slack",
+    "supabase",
+    "tavily",
+    "time",
+    "unity",
+)
+
+# A smaller setup: whole small servers, plus the parts of big ones a user would switch on
+# (Google Workspace and GitHub both let users pick toolsets). Tool names without prefix.
+CATALOG_100: dict[str, tuple[str, ...] | None] = {
+    "filesystem": None,
+    "git": None,
+    "fetch": None,
+    "brave-search": None,
+    "tavily": None,
+    "slack": None,
+    "memory": None,
+    "postgres": None,
+    "time": None,
+    "google-workspace": (  # its gmail, calendar and docs toolsets, core tools
+        "search_gmail_messages",
+        "get_gmail_message_content",
+        "get_gmail_thread_content",
+        "send_gmail_message",
+        "draft_gmail_message",
+        "modify_gmail_message_labels",
+        "list_gmail_labels",
+        "list_calendars",
+        "get_events",
+        "manage_event",
+        "query_freebusy",
+        "search_docs",
+        "get_doc_content",
+        "create_doc",
+        "modify_doc_text",
+    ),
+    "github": (  # its repos, issues and pull_requests toolsets, core tools
+        "search_repositories",
+        "get_file_contents",
+        "search_code",
+        "create_branch",
+        "list_issues",
+        "issue_read",
+        "create_issue",
+        "list_pull_requests",
+        "pull_request_read",
+        "create_pull_request",
+    ),
+    "unity": (
+        "manage_scene",
+        "manage_gameobject",
+        "manage_material",
+        "manage_camera",
+        "manage_asset",
+        "import_model",
+    ),
+    "desktop-commander": (
+        "start_process",
+        "interact_with_process",
+        "read_process_output",
+        "list_processes",
+        "kill_process",
+    ),
+    "playwright": (
+        "browser_navigate",
+        "browser_click",
+        "browser_type",
+        "browser_snapshot",
+        "browser_take_screenshot",
+    ),
+}
+
+
+def _server(server_id: str) -> dict[str, Any]:
+    return json.loads((SERVERS_DIR / f"{server_id}.json").read_text(encoding="utf-8"))
+
+
+def _prefixed(server_id: str, tool: dict[str, Any]) -> dict[str, Any]:
+    function = dict(tool["function"])
+    function["name"] = f"{server_id}__{function['name']}"
+    return {"type": "function", "function": function}
+
+
+def _catalog(name: str, spec: dict[str, tuple[str, ...] | None]) -> bytes:
+    tools: list[dict[str, Any]] = []
+    built_from: list[dict[str, Any]] = []
+    for server_id, wanted in spec.items():
+        server = _server(server_id)
+        chosen = [t for t in server["tools"] if wanted is None or t["function"]["name"] in wanted]
+        if wanted is not None and len(chosen) != len(wanted):
+            missing = set(wanted) - {t["function"]["name"] for t in chosen}
+            raise ValueError(f"{server_id}: unknown tools {sorted(missing)}")
+        tools.extend(_prefixed(server_id, t) for t in chosen)
+        built_from.append(
+            {
+                "server": server_id,
+                "version": server["version"],
+                "license": server["license"],
+                "tools": len(chosen),
+            }
+        )
+    tools.sort(key=lambda t: t["function"]["name"])
+    names = [t["function"]["name"] for t in tools]
+    if len(set(names)) != len(names):
+        raise ValueError(f"{name}: duplicate tool names")
+    catalog = {"version": VERSION, "name": name, "built_from": built_from, "tools": tools}
+    return (json.dumps(catalog, indent=1, ensure_ascii=False) + "\n").encode("utf-8")
+
+
+def _sources() -> bytes:
+    lines = [
+        "# Tool sources",
+        "",
+        "Generated by `python -m bench.build_catalogs`; do not edit by hand. Every tool is a",
+        "real server's published definition. `tools_list` = the running server's answer;",
+        "`source` = copied from its repository at the version shown.",
+        "",
+        "| Server | Source | License | Version | Method | Tools | Catalogs |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for path in sorted(SERVERS_DIR.glob("*.json")):
+        server = json.loads(path.read_text(encoding="utf-8"))
+        sid = server["server"]
+        used = [n for n, ids in (("1000", CATALOG_1000), ("100", tuple(CATALOG_100))) if sid in ids]
+        lines.append(
+            f"| {sid} | {server['source_url']} | {server['license']} | "
+            f"`{server['version']}` | {server['method']} | {len(server['tools'])} | "
+            f"{', '.join(used) or '-'} |"
+        )
+    return ("\n".join(lines) + "\n").encode("utf-8")
+
+
+def build() -> dict[str, bytes]:
+    return {
+        "catalog_1000.json": _catalog("catalog_1000", dict.fromkeys(CATALOG_1000)),
+        "catalog_100.json": _catalog("catalog_100", CATALOG_100),
+        "SOURCES.md": _sources(),
+    }
+
+
+def main() -> int:
+    for file_name, content in build().items():
+        (DATA_DIR / file_name).write_bytes(content)
+        if file_name.endswith(".json"):
+            print(f"{file_name}: {len(json.loads(content)['tools'])} tools")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

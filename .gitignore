@@ -26,3 +26,6 @@ Thumbs.db
 
 # RouterBench raw outputs (summaries are committed)
 bench/results/*.raw.jsonl
+
+# RouterBench smoke runs (not published)
+bench/results/smoke/

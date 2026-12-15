@@ -1,0 +1,99 @@
+{
+  "server": "gitlab",
+  "source_url": "https://github.com/modelcontextprotocol/servers-archived",
+  "license": "MIT",
+  "version": "@modelcontextprotocol/server-gitlab@2025.4.25",
+  "method": "tools_list",
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "create_branch",
+        "description": "Create a new branch in a GitLab project",
+        "parameters": {
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "create_issue",
+        "description": "Create a new issue in a GitLab project",
+        "parameters": {
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "create_merge_request",
+        "description": "Create a new merge request in a GitLab project",
+        "parameters": {
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "create_or_update_file",
+        "description": "Create or update a single file in a GitLab project",
+        "parameters": {
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "create_repository",
+        "description": "Create a new GitLab project",
+        "parameters": {
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "fork_repository",
+        "description": "Fork a GitLab project to your account or specified namespace",
+        "parameters": {
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_file_contents",
+        "description": "Get the contents of a file or directory from a GitLab project",
+        "parameters": {
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "push_files",
+        "description": "Push multiple files to a GitLab project in a single commit",
+        "parameters": {
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "search_repositories",
+        "description": "Search for GitLab projects",
+        "parameters": {
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        }
+      }
+    }
+  ]
+}

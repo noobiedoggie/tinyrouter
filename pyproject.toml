@@ -44,11 +44,12 @@ select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF"]
 [tool.pyright]
 typeCheckingMode = "basic"
 pythonVersion = "3.11"
-include = ["src", "tests"]
+include = ["src", "tests", "bench"]
 strict = ["src/tinyrouter/routing"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 markers = ["bench: slow benchmarks (RouterBench, latency); run with -m bench, not in CI"]

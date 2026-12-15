@@ -1,0 +1,108 @@
+{
+  "server": "time",
+  "source_url": "https://github.com/modelcontextprotocol/servers",
+  "license": "MIT",
+  "version": "mcp-server-time==2026.12.5",
+  "method": "tools_list",
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "convert_time",
+        "description": "Convert time between timezones",
+        "parameters": {
+          "properties": {
+            "source_timezone": {
+              "default": "Europe/Paris",
+              "description": "Source IANA timezone name (e.g., 'America/New_York', 'Europe/London'). Optional: defaults to the server's local timezone, 'Europe/Paris', when omitted.",
+              "title": "Source Timezone",
+              "type": "string"
+            },
+            "time": {
+              "description": "Time to convert in 24-hour format (HH:MM)",
+              "title": "Time",
+              "type": "string"
+            },
+            "target_timezone": {
+              "default": "Europe/Paris",
+              "description": "Target IANA timezone name (e.g., 'Asia/Tokyo', 'America/San_Francisco'). Optional: defaults to the server's local timezone, 'Europe/Paris', when omitted.",
+              "title": "Target Timezone",
+              "type": "string"
+            }
+          },
+          "required": [
+            "time"
+          ],
+          "type": "object",
+          "title": "convert_timeArguments"
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_current_time",
+        "description": "Get current time in a specific timezone",
+        "parameters": {
+          "properties": {
+            "timezone": {
+              "default": "Europe/Paris",
+              "description": "IANA timezone name (e.g., 'America/New_York', 'Europe/London'). Optional: defaults to the server's local timezone, 'Europe/Paris', when omitted.",
+              "title": "Timezone",
+              "type": "string"
+            }
+          },
+          "type": "object",
+          "title": "get_current_timeArguments"
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_time_ago",
+        "description": "Get the time a given number of days, hours, minutes and seconds ago in a specific timezone",
+        "parameters": {
+          "properties": {
+            "timezone": {
+              "default": "Europe/Paris",
+              "description": "IANA timezone name (e.g., 'America/New_York', 'Europe/London'). Optional: defaults to the server's local timezone, 'Europe/Paris', when omitted.",
+              "title": "Timezone",
+              "type": "string"
+            },
+            "days_ago": {
+              "default": 0,
+              "description": "Whole days before now",
+              "minimum": 0,
+              "title": "Days Ago",
+              "type": "integer"
+            },
+            "hours_ago": {
+              "default": 0,
+              "description": "Whole hours before now",
+              "minimum": 0,
+              "title": "Hours Ago",
+              "type": "integer"
+            },
+            "minutes_ago": {
+              "default": 0,
+              "description": "Whole minutes before now",
+              "minimum": 0,
+              "title": "Minutes Ago",
+              "type": "integer"
+            },
+            "seconds_ago": {
+              "default": 0,
+              "description": "Whole seconds before now",
+              "minimum": 0,
+              "title": "Seconds Ago",
+              "type": "integer"
+            }
+          },
+          "type": "object",
+          "title": "get_time_agoArguments"
+        }
+      }
+    }
+  ]
+}
